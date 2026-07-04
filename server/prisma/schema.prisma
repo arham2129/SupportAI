@@ -1,0 +1,267 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+// ============================================================
+// AUTH & MULTI-TENANCY
+// ============================================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  passwordHash  String?
+  avatarUrl     String?
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  memberships WorkspaceMember[]
+  accounts    Account[]
+  sessions    Session[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  plan      Plan     @default(FREE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stripeCustomerId       String?   @unique
+  stripeSubscriptionId   String?   @unique
+  stripePriceId          String?
+  stripeCurrentPeriodEnd DateTime?
+
+  members       WorkspaceMember[]
+  chatbot       Chatbot?
+  documents     Document[]
+  conversations Conversation[]
+  analytics     AnalyticsSnapshot[]
+
+  messageCountThisMonth Int @default(0)
+  documentCountTotal    Int @default(0)
+}
+
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+model WorkspaceMember {
+  id          String     @id @default(cuid())
+  userId      String
+  workspaceId String
+  role        MemberRole @default(MEMBER)
+  joinedAt    DateTime   @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+// ============================================================
+// KNOWLEDGE BASE & EMBEDDINGS
+// ============================================================
+
+model Document {
+  id           String         @id @default(cuid())
+  workspaceId  String
+  title        String
+  sourceType   DocumentSource
+  sourceUrl    String?
+  s3Key        String?
+  rawText      String?
+  status       DocumentStatus @default(PENDING)
+  errorMessage String?
+  charCount    Int            @default(0)
+  chunkCount   Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  chunks    DocumentChunk[]
+
+  @@index([workspaceId, status])
+}
+
+enum DocumentSource {
+  PDF
+  URL
+  TEXT
+}
+
+enum DocumentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model DocumentChunk {
+  id         String                      @id @default(cuid())
+  documentId String
+  content    String
+  chunkIndex Int
+  tokenCount Int
+  embedding  Unsupported("vector(1536)")?
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+// ============================================================
+// CHATBOT CONFIGURATION
+// ============================================================
+
+model Chatbot {
+  id          String @id @default(cuid())
+  workspaceId String @unique
+
+  name            String         @default("AI Assistant")
+  greetingMessage String         @default("Hi! How can I help you today?")
+  persona         String         @default("You are a helpful customer support assistant. Answer questions based only on the provided context. If you don't know the answer, say so honestly and offer to connect the user with a human agent.")
+  primaryColor    String         @default("#6366F1")
+  position        WidgetPosition @default(BOTTOM_RIGHT)
+  avatarUrl       String?
+  showBranding    Boolean        @default(true)
+
+  confidenceThreshold  Float   @default(0.65)
+  maxTokensPerResponse Int     @default(500)
+  enableEscalation     Boolean @default(true)
+  escalationMessage    String  @default("Let me connect you with a human agent who can help further.")
+
+  widgetKey String   @unique @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+enum WidgetPosition {
+  BOTTOM_RIGHT
+  BOTTOM_LEFT
+}
+
+// ============================================================
+// CONVERSATIONS & MESSAGES
+// ============================================================
+
+model Conversation {
+  id          String             @id @default(cuid())
+  workspaceId String
+  visitorId   String
+  status      ConversationStatus @default(ACTIVE)
+  channel     String             @default("widget")
+  metadata    Json?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  resolvedAt  DateTime?
+  escalatedAt DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  messages  Message[]
+
+  @@index([workspaceId, status])
+  @@index([workspaceId, createdAt])
+}
+
+enum ConversationStatus {
+  ACTIVE
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  role           MessageRole
+  content        String
+
+  confidenceScore Float?
+  sourcesUsed     Json?
+  tokensUsed      Int?
+  latencyMs       Int?
+
+  createdAt DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+  AGENT
+}
+
+// ============================================================
+// ANALYTICS
+// ============================================================
+
+model AnalyticsSnapshot {
+  id          String   @id @default(cuid())
+  workspaceId String
+  date        DateTime @db.Date
+
+  totalConversations    Int   @default(0)
+  resolvedConversations Int   @default(0)
+  escalatedConversations Int  @default(0)
+  totalMessages         Int   @default(0)
+  avgConfidenceScore    Float @default(0)
+  avgResponseTimeMs     Int   @default(0)
+  topQuestions          Json?
+  unansweredQuestions   Json?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, date])
+  @@index([workspaceId, date])
+}

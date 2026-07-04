@@ -1,0 +1,27 @@
+{
+  "name": "supportai",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:server\" \"npm run dev:widget\"",
+    "dev:web": "cd apps/web && npm run dev",
+    "dev:server": "cd server && npm run dev",
+    "dev:widget": "cd apps/widget && npm run dev",
+    "build": "npm run build:server && npm run build:web && npm run build:widget",
+    "build:web": "cd apps/web && npm run build",
+    "build:server": "cd server && npm run build",
+    "build:widget": "cd apps/widget && npm run build",
+    "db:migrate": "cd server && npm run db:migrate",
+    "db:seed": "cd server && npm run db:seed",
+    "db:studio": "cd server && npm run db:studio"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "turbo": "^2.0.0"
+  }
+}
