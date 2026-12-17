@@ -7,11 +7,13 @@ export interface TextChunk {
 }
 
 /**
- * Splits text into overlapping chunks by token count.
- * Uses a character-based approximation (1 token ≈ 4 chars) for splitting,
- * then measures actual tokens after chunking.
+ * Split text into overlapping chunks using four characters per estimated token.
  */
 export function chunkText(text: string, chunkSizeTokens = RAG_SETTINGS.CHUNK_SIZE_TOKENS, overlapTokens = RAG_SETTINGS.CHUNK_OVERLAP_TOKENS): TextChunk[] {
+  if (!Number.isSafeInteger(chunkSizeTokens) || !Number.isSafeInteger(overlapTokens) ||
+      overlapTokens < 0 || overlapTokens >= chunkSizeTokens) {
+    throw new RangeError('Expected 0 <= overlapTokens < chunkSizeTokens');
+  }
   // Approximate chars per token
   const CHARS_PER_TOKEN = 4;
   const chunkSizeChars = chunkSizeTokens * CHARS_PER_TOKEN;
@@ -39,11 +41,10 @@ export function chunkText(text: string, chunkSizeTokens = RAG_SETTINGS.CHUNK_SIZ
           tokenCount: Math.ceil(currentChunk.length / CHARS_PER_TOKEN),
         });
 
-        // Carry over overlap
-        const words = currentChunk.split(' ');
-        const overlapWordCount = Math.floor(overlapChars / 5); // avg 5 chars per word
-        const overlapWords = words.slice(-overlapWordCount).join(' ');
-        currentChunk = overlapWords + '\n\n' + trimmedParagraph;
+        // Leave room for new text even when the previous paragraph is one long word.
+        const carry = Math.min(overlapChars, chunkSizeChars - trimmedParagraph.length - 2);
+        const tail = carry > 0 ? currentChunk.slice(-carry).trim() : '';
+        currentChunk = tail ? tail + '\n\n' + trimmedParagraph : trimmedParagraph;
       } else {
         currentChunk = trimmedParagraph;
       }
@@ -63,6 +64,8 @@ export function chunkText(text: string, chunkSizeTokens = RAG_SETTINGS.CHUNK_SIZ
                 chunkIndex: chunkIndex++,
                 tokenCount: Math.ceil(currentChunk.length / CHARS_PER_TOKEN),
               });
+            }
+            if (sentence.length <= chunkSizeChars) {
               currentChunk = sentence;
             } else {
               // Single sentence exceeds chunk size — split by chars
@@ -74,6 +77,7 @@ export function chunkText(text: string, chunkSizeTokens = RAG_SETTINGS.CHUNK_SIZ
                   chunkIndex: chunkIndex++,
                   tokenCount: Math.ceil((end - start) / CHARS_PER_TOKEN),
                 });
+                if (end === sentence.length) break;
                 start = end - overlapChars;
               }
               currentChunk = '';
@@ -93,5 +97,6 @@ export function chunkText(text: string, chunkSizeTokens = RAG_SETTINGS.CHUNK_SIZ
     });
   }
 
-  return chunks.filter((c) => c.content.length > 0);
+  return chunks.filter((c) => c.content.length > 0)
+    .map((chunk, index) => ({ ...chunk, chunkIndex: index }));
 }

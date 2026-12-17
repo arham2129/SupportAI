@@ -2,7 +2,7 @@ import prisma from '../config/database';
 import { createHttpError } from '../middleware/errorHandler';
 import { runRAGQuery } from './rag.service';
 import { PLAN_LIMITS } from '../../../packages/shared/constants';
-import { Plan } from '@prisma/client';
+import { Plan, type Prisma } from '@prisma/client';
 
 export async function getConversations(
   workspaceId: string,
@@ -97,7 +97,7 @@ export async function createConversation(workspaceId: string, visitorId: string,
     data: {
       workspaceId,
       visitorId,
-      metadata: metadata as Record<string, unknown>,
+      metadata: metadata as Prisma.InputJsonObject | undefined,
     },
   });
 }

@@ -44,5 +44,5 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
 }
 
 export function generateToken(payload: { userId: string; email: string }): string {
-  return jwt.sign(payload, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRY });
+  return jwt.sign(payload, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRY as jwt.SignOptions['expiresIn'] });
 }
