@@ -80,7 +80,7 @@ app.use((req, res, next) => {
 app.use(globalRateLimiter);
 
 // Serve widget bundle
-app.use('/widget', express.static(path.join(__dirname, '../public/widget'), {
+app.use('/widget', express.static(path.resolve('public/widget'), {
   setHeaders: (res) => {
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.setHeader('Access-Control-Allow-Origin', '*');

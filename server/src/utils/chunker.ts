@@ -12,6 +12,10 @@ export interface TextChunk {
  * then measures actual tokens after chunking.
  */
 export function chunkText(text: string, chunkSizeTokens = RAG_SETTINGS.CHUNK_SIZE_TOKENS, overlapTokens = RAG_SETTINGS.CHUNK_OVERLAP_TOKENS): TextChunk[] {
+  if (!Number.isSafeInteger(chunkSizeTokens) || !Number.isSafeInteger(overlapTokens) ||
+      overlapTokens < 0 || overlapTokens >= chunkSizeTokens) {
+    throw new RangeError('Expected 0 <= overlapTokens < chunkSizeTokens');
+  }
   // Approximate chars per token
   const CHARS_PER_TOKEN = 4;
   const chunkSizeChars = chunkSizeTokens * CHARS_PER_TOKEN;
@@ -42,8 +46,8 @@ export function chunkText(text: string, chunkSizeTokens = RAG_SETTINGS.CHUNK_SIZ
         // Carry over overlap
         const words = currentChunk.split(' ');
         const overlapWordCount = Math.floor(overlapChars / 5); // avg 5 chars per word
-        const overlapWords = words.slice(-overlapWordCount).join(' ');
-        currentChunk = overlapWords + '\n\n' + trimmedParagraph;
+        const overlapWords = overlapWordCount ? words.slice(-overlapWordCount).join(' ') : '';
+        currentChunk = overlapWords ? overlapWords + '\n\n' + trimmedParagraph : trimmedParagraph;
       } else {
         currentChunk = trimmedParagraph;
       }
@@ -63,6 +67,8 @@ export function chunkText(text: string, chunkSizeTokens = RAG_SETTINGS.CHUNK_SIZ
                 chunkIndex: chunkIndex++,
                 tokenCount: Math.ceil(currentChunk.length / CHARS_PER_TOKEN),
               });
+            }
+            if (sentence.length <= chunkSizeChars) {
               currentChunk = sentence;
             } else {
               // Single sentence exceeds chunk size — split by chars
@@ -74,6 +80,7 @@ export function chunkText(text: string, chunkSizeTokens = RAG_SETTINGS.CHUNK_SIZ
                   chunkIndex: chunkIndex++,
                   tokenCount: Math.ceil((end - start) / CHARS_PER_TOKEN),
                 });
+                if (end === sentence.length) break;
                 start = end - overlapChars;
               }
               currentChunk = '';
