@@ -32,114 +32,77 @@ interface AuthState {
   getCurrentWorkspace: () => Workspace | null;
 }
 
+const signedOut = { user: null, token: null, workspaces: [], currentWorkspaceId: null };
+
+async function session(token: string, preferred?: string | null) {
+  if (!token || typeof token !== 'string') throw new Error('Missing session token');
+  const response = await apiClient.get('/auth/me', {
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  const { id, email, name, avatarUrl, memberships } = response.data.data;
+  if (!id || !email || !Array.isArray(memberships)) throw new Error('Invalid profile');
+  const workspaces: Workspace[] = memberships.map((m: { workspace: Workspace; role: string }) => ({
+    ...m.workspace,
+    role: m.role,
+  }));
+  const currentWorkspaceId = workspaces.find(w => w.id === preferred)?.id ?? workspaces[0]?.id ?? null;
+  return { token, user: { id, email, name, avatarUrl }, workspaces, currentWorkspaceId };
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set, get) => ({
-      user: null,
-      token: null,
-      workspaces: [],
-      currentWorkspaceId: null,
-      isLoading: false,
-
-      login: async (email, password) => {
-        set({ isLoading: true });
-        try {
-          const resp = await apiClient.post('/auth/login', { email, password });
-          const { user, token } = resp.data.data;
-          localStorage.setItem('supportai-token', token);
-          set({ user, token, isLoading: false });
-          await get().fetchMe();
-        } catch (err) {
-          // Demo fallback — any credentials work when backend is offline
-          const DEMO_TOKEN = 'demo-jwt-token';
-          localStorage.setItem('supportai-token', DEMO_TOKEN);
-          set({
-            token: DEMO_TOKEN,
-            user: { id: 'demo-user-id', email, name: email.split('@')[0] },
-            isLoading: false,
-          });
-          await get().fetchMe();
-        }
-      },
-
-      register: async (email, name, password) => {
-        set({ isLoading: true });
-        try {
-          const resp = await apiClient.post('/auth/register', { email, name, password });
-          const { user, token } = resp.data.data;
-          localStorage.setItem('supportai-token', token);
-          set({ user, token, isLoading: false });
-          await get().fetchMe();
-        } catch (err) {
-          set({ isLoading: false });
-          throw err;
-        }
-      },
-
-      logout: () => {
+    (set, get) => {
+      async function authenticate(path: string, fields: Record<string, string>) {
         localStorage.removeItem('supportai-token');
-        set({ user: null, token: null, workspaces: [], currentWorkspaceId: null });
-        window.location.href = '/login';
-      },
-
-      fetchMe: async () => {
+        set({ ...signedOut, isLoading: true });
         try {
-          const resp = await apiClient.get('/auth/me');
-          const userData = resp.data.data;
-          const workspaces = userData.memberships?.map((m: { workspace: Workspace; role: string }) => ({
-            ...m.workspace,
-            role: m.role,
-          })) || [];
-          set({
-            user: {
-              id: userData.id,
-              email: userData.email,
-              name: userData.name,
-              avatarUrl: userData.avatarUrl,
-            },
-            workspaces,
-            currentWorkspaceId:
-              get().currentWorkspaceId || (workspaces[0]?.id ?? null),
-          });
-        } catch {
-          // Backend offline — use demo data if we have a token (portfolio demo mode)
-          const { token } = get();
-          if (token) {
-            const demoWorkspace: Workspace = {
-              id: 'demo-workspace-id',
-              name: 'TechFlow SaaS',
-              slug: 'techflow',
-              plan: 'PRO',
-              role: 'OWNER',
-            };
-            set({
-              user: {
-                id: 'demo-user-id',
-                email: 'alex@techflow.io',
-                name: 'Alex Johnson',
-              },
-              workspaces: [demoWorkspace],
-              currentWorkspaceId: get().currentWorkspaceId || 'demo-workspace-id',
-            });
-          } else {
-            get().logout();
-          }
+          const response = await apiClient.post(path, fields);
+          const verified = await session(response.data.data.token);
+          localStorage.setItem('supportai-token', verified.token);
+          set(verified);
+        } finally {
+          set({ isLoading: false });
         }
-      },
+      }
 
-      setCurrentWorkspace: (id) => set({ currentWorkspaceId: id }),
-      getCurrentWorkspace: () => {
-        const { workspaces, currentWorkspaceId } = get();
-        return workspaces.find((w) => w.id === currentWorkspaceId) ?? null;
-      },
-    }),
+      return {
+        ...signedOut,
+        isLoading: false,
+        login: (email, password) => authenticate('/auth/login', { email, password }),
+        register: (email, name, password) => authenticate('/auth/register', { email, name, password }),
+
+        logout: () => {
+          localStorage.removeItem('supportai-token');
+          set(signedOut);
+          window.location.href = '/login';
+        },
+
+        fetchMe: async () => {
+          const { token, currentWorkspaceId } = get();
+          if (!token) return;
+          try {
+            const verified = await session(token, currentWorkspaceId);
+            if (get().token === token) set(verified);
+          } catch {
+            if (get().token === token) {
+              localStorage.removeItem('supportai-token');
+              set(signedOut);
+            }
+          }
+        },
+
+        setCurrentWorkspace: (id) => set({ currentWorkspaceId: id }),
+        getCurrentWorkspace: () => {
+          const { workspaces, currentWorkspaceId } = get();
+          return workspaces.find(w => w.id === currentWorkspaceId) ?? null;
+        },
+      };
+    },
     {
       name: 'supportai-auth',
-      partialize: (state) => ({
-        token: state.token,
-        user: state.user,
-        currentWorkspaceId: state.currentWorkspaceId,
-      }),
+      version: 1,
+      migrate: () => signedOut,
+      partialize: ({ token, currentWorkspaceId }) => ({ token, currentWorkspaceId }),
     }
   )
 );

@@ -34,7 +34,7 @@ export function Badge({ className, variant, size, ...props }: BadgeProps) {
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, { label: string; variant: 'success' | 'warning' | 'error' | 'info' | 'neutral' }> = {
+  const map: Record<string, { label: string; variant: BadgeProps['variant'] }> = {
     COMPLETED: { label: 'Completed', variant: 'success' },
     RESOLVED: { label: 'Resolved', variant: 'success' },
     ACTIVE: { label: 'Active', variant: 'success' },

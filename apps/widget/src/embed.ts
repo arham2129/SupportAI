@@ -35,7 +35,8 @@ declare global {
   'use strict';
 
   const config: SupportAIConfig = window.supportAIConfig || { widgetKey: 'demo' };
-  const API_URL = config.apiUrl || (document.currentScript as HTMLScriptElement | null)?.src.replace('/widget/embed.js', '') || 'http://localhost:3001';
+  const script = document.currentScript as HTMLScriptElement | null;
+  const API_URL = config.apiUrl || (script?.src ? new URL(script.src).origin : 'http://localhost:3001');
 
   let chatbotConfig: ChatbotConfig | null = null;
   let conversationId: string | null = null;

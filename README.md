@@ -1,6 +1,6 @@
 # SupportAI
 
-**AI Customer Support Agent Builder** — Train an AI support agent on your docs. Deploy in 5 minutes.
+**AI Customer Support Agent Builder** — Train an AI support agent on your docs. Embed a chat widget on your site.
 
 ## Overview
 
@@ -40,7 +40,7 @@ These screenshots show the built-in TechFlow demo workspace with sample conversa
 | AI | OpenAI gpt-4o-mini + text-embedding-3-small |
 | File Storage | AWS S3 / Cloudflare R2 |
 | Payments | Stripe |
-| Auth | NextAuth.js v5 |
+| Auth | Express JWT sessions with Zustand in the dashboard |
 | Queue | BullMQ + Redis |
 | Real-time | Socket.IO |
 | Charts | Recharts |
@@ -72,7 +72,7 @@ supportai/
 # Clone and install
 git clone https://github.com/arham2129/SupportAI.git
 cd SupportAI
-npm install
+npm ci
 
 # Set up environment variables
 cp server/.env.example server/.env
@@ -80,30 +80,32 @@ cp apps/web/.env.local.example apps/web/.env.local
 
 # Edit both .env files with your credentials
 
-# Run database migrations
+npm run db:generate --workspace @supportai/server
+
+# Initialize an empty database with pgvector available
 npm run db:migrate
 
-# Seed demo data
+# Optional for a disposable local database only
 npm run db:seed
 
-# Start all services
+# Start the dashboard, API and widget watcher
 npm run dev
 ```
 
-### Services
+Set `DATABASE_URL`, `REDIS_URL` and a unique `JWT_SECRET` of at least 16 characters in `server/.env`. Set a unique `NEXTAUTH_SECRET` for the NextAuth v4 credentials route in `apps/web/.env.local`. Set `NEXT_PUBLIC_API_URL` to the API origin without a path. Configure provider credentials before using AI, storage or billing.
 
-| Service | URL |
-|---------|-----|
-| Dashboard | http://localhost:3000 |
-| API | http://localhost:3001 |
-| Widget Dev Server | http://localhost:3002 |
+Use a new database with permission to enable the vector extension. If you previously provisioned tables with Prisma db push, back up the database and compare its schema with the initial migration before [baselining it](https://www.prisma.io/docs/orm/prisma-migrate/workflows/baselining).
 
-## Deployment
+### Try the dashboard
 
-- **Frontend:** Vercel (connect to `apps/web`)
-- **Backend + DB + Redis:** Railway
-- **Widget:** Served as static file from backend at `/widget/embed.js`
+Open [localhost:3000](http://localhost:3000). After local seeding, sign in with `alex@techflow.io` and `demo123456`. Never seed a shared or production database. The API at [localhost:3001](http://localhost:3001) must verify the account and workspace memberships. Some dashboard panels use sample data.
+
+The widget watcher writes to `server/public/widget`. The API serves the built script at [widget/embed.iife.js](http://localhost:3001/widget/embed.iife.js). For background jobs, build the server and run `npm run worker --workspace @supportai/server` separately.
+
+### Verification
+
+Run `npx tsx --tsconfig apps/web/tsconfig.json --test auth.test.cjs` for the dashboard session tests and `npm run build` for all three production builds.
 
 ## License
 
-MIT
+[MIT](LICENSE)
