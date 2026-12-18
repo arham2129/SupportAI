@@ -78,7 +78,7 @@ export default function ChatbotPage() {
     ? `<script>
   window.supportAIConfig = { widgetKey: "${config.widgetKey}" };
 </script>
-<script src="${process.env.NEXT_PUBLIC_API_URL || 'https://api.supportai.com'}/widget/embed.js" async></script>`
+<script src="${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/widget/embed.iife.js" async></script>`
     : '';
 
   const handleCopy = () => {
@@ -341,7 +341,7 @@ export default function ChatbotPage() {
                         <span className="text-[#7ee787]">&lt;script&gt;</span>{'\n'}
                         {'  '}window<span className="text-[#8b949e]">.</span>supportAIConfig <span className="text-[#8b949e]">=</span> {'{'} widgetKey<span className="text-[#8b949e]">:</span> <span className="text-[#a5d6ff]">"{config.widgetKey}"</span> {'}'};{'\n'}
                         <span className="text-[#7ee787]">&lt;/script&gt;</span>{'\n'}
-                        <span className="text-[#7ee787]">&lt;script</span> <span className="text-[#79c0ff]">src</span>=<span className="text-[#a5d6ff]">"{process.env.NEXT_PUBLIC_API_URL || 'https://api.supportai.com'}/widget/embed.js"</span> <span className="text-[#79c0ff]">async</span><span className="text-[#7ee787]">&gt;&lt;/script&gt;</span>
+                        <span className="text-[#7ee787]">&lt;script</span> <span className="text-[#79c0ff]">src</span>=<span className="text-[#a5d6ff]">"{process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/widget/embed.iife.js"</span> <span className="text-[#79c0ff]">async</span><span className="text-[#7ee787]">&gt;&lt;/script&gt;</span>
                       </pre>
                       <Button
                         variant="secondary"

@@ -6,6 +6,7 @@ const prisma = new PrismaClient();
 const DEMO_WORKSPACE_SLUG = 'techflow-saas';
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') throw new Error('Demo data is for local development only');
   console.log('🌱 Seeding demo data...');
 
   // ============================================================

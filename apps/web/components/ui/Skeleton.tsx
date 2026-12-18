@@ -37,7 +37,7 @@ export function SkeletonTableRow({ cols = 5 }: { cols?: number }) {
   return (
     <div className="flex h-11 items-center gap-sp-4 border-b border-border-subtle px-sp-4">
       {Array.from({ length: cols }).map((_, i) => (
-        <Skeleton key={i} className="h-3" style={{ width: widths[i] || '15%' }} />
+        <Skeleton key={i} className="h-3" width={widths[i] || '15%'} />
       ))}
     </div>
   );
@@ -49,7 +49,7 @@ export function SkeletonTable({ rows = 5, cols = 5 }: { rows?: number; cols?: nu
       {/* Header skeleton */}
       <div className="flex h-9 items-center gap-sp-4 border-b border-border-subtle px-sp-4">
         {Array.from({ length: cols }).map((_, i) => (
-          <Skeleton key={i} className="h-2.5" style={{ width: i === 0 ? '40%' : '15%' }} />
+          <Skeleton key={i} className="h-2.5" width={i === 0 ? '40%' : '15%'} />
         ))}
       </div>
       {Array.from({ length: rows }).map((_, i) => (

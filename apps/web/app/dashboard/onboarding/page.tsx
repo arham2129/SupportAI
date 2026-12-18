@@ -99,7 +99,7 @@ export default function OnboardingPage() {
   const embedCode = `<script>
   window.supportAIConfig = { widgetKey: "your-widget-key" };
 </script>
-<script src="${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}/widget/embed.js" async></script>`;
+<script src="${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/widget/embed.iife.js" async></script>`;
 
   return (
     <div className="min-h-screen bg-bg-root flex items-center justify-center p-sp-6">

@@ -42,17 +42,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleDemoLogin = async () => {
-    setEmail('alex@techflow.io');
-    setPassword('demo123456');
-    try {
-      await login('alex@techflow.io', 'demo123456');
-      router.push('/dashboard');
-    } catch {
-      toast.error('Demo login failed', 'Make sure the backend server is running');
-    }
-  };
-
   return (
     <div className="flex min-h-screen bg-bg-root">
       <div className="flex flex-1 flex-col items-center justify-center p-sp-6">
@@ -96,18 +85,6 @@ export default function LoginPage() {
               Sign In
             </Button>
           </form>
-
-          {/* Divider */}
-          <div className="my-sp-4 flex items-center gap-sp-3">
-            <div className="flex-1 h-px bg-border-subtle" />
-            <span className="text-micro text-text-tertiary">or</span>
-            <div className="flex-1 h-px bg-border-subtle" />
-          </div>
-
-          {/* Demo login */}
-          <Button variant="secondary" className="w-full" onClick={handleDemoLogin} isLoading={isLoading}>
-            Sign in with Demo Account
-          </Button>
 
           <p className="mt-sp-6 text-center text-small text-text-secondary">
             Don't have an account?{' '}

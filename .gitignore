@@ -35,9 +35,6 @@ Thumbs.db
 *.njsproj
 *.sln
 
-# Prisma
-server/prisma/migrations/
-
 # Cache
 .turbo/
 .eslintcache

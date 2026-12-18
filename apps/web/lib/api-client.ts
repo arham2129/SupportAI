@@ -14,7 +14,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
     const token = localStorage.getItem('supportai-token');
-    if (token) {
+    if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
   }
@@ -25,10 +25,10 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && typeof window !== 'undefined') {
+    if (!error.config?.url?.startsWith('/auth/') && error.response?.status === 401 && typeof window !== 'undefined') {
       // Token expired — clear and redirect to login
       localStorage.removeItem('supportai-token');
-      localStorage.removeItem('supportai-user');
+      localStorage.removeItem('supportai-auth');
       if (!window.location.pathname.includes('/login')) {
         window.location.href = '/login';
       }

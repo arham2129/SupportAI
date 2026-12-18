@@ -26,7 +26,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [token, user, fetchMe, router]);
 
-  if (!isReady) {
+  if (!isReady || !token || !user) {
     return (
       <div className="flex h-screen items-center justify-center bg-bg-root">
         <div className="flex flex-col items-center gap-4">
