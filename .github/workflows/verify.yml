@@ -38,3 +38,4 @@ jobs:
       - run: npm run db:seed
       - run: npx tsx --tsconfig apps/web/tsconfig.json --test auth.test.cjs
       - run: npm run build
+      - run: node --test widget.test.cjs
