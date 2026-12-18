@@ -6,6 +6,16 @@
 
 SupportAI is a multi-tenant B2B SaaS platform that lets businesses upload their knowledge base (PDFs, URLs, plain text), configure an AI chatbot, and embed it on their website as a customer support widget. The AI answers customer questions using RAG (Retrieval-Augmented Generation) grounded in the uploaded documents.
 
+## Screenshots
+
+These screenshots show the built-in TechFlow demo workspace with sample conversations and metrics.
+
+![SupportAI dashboard showing recent conversations, response times and active escalations](docs/screenshots/overview.png)
+
+| Chatbot Studio | Analytics |
+| --- | --- |
+| [![Agent greeting, escalation settings and live widget preview](docs/screenshots/chatbot.png)](docs/screenshots/chatbot.png) | [![Conversation volume, resolution rates and outcomes over 30 days](docs/screenshots/analytics.png)](docs/screenshots/analytics.png) |
+
 ## Features
 
 - 🤖 **AI-Powered Support** — GPT-4o-mini with RAG from your knowledge base
@@ -60,8 +70,8 @@ supportai/
 
 ```bash
 # Clone and install
-git clone https://github.com/your-org/supportai.git
-cd supportai
+git clone https://github.com/arham2129/SupportAI.git
+cd SupportAI
 npm install
 
 # Set up environment variables
